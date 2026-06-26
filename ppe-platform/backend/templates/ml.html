@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>ML Control — PPE Guard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/dashboard.css">
+  <link rel="stylesheet" href="/assets/ml.css">
+  <link rel="stylesheet" href="/assets/chatbot.css">
+</head>
+<body>
+<div class="shell">
+
+  <!-- ═══ SIDEBAR ═══ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-icon">⬡</span>
+      <span class="brand-name">PPE<br>Guard</span>
+    </div>
+    <nav class="nav">
+      <a class="nav-item" href="/dashboard">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </a>
+      <a class="nav-item" href="/analytics">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Analytics
+      </a>
+      <a class="nav-item active" href="/ml">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+        ML Control
+      </a>
+    </nav>
+
+    <!-- Telegram toggle -->
+    <div class="tg-block">
+      <div class="tg-label">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.248-2.04 9.613c-.154.69-.556.858-1.127.534l-3.124-2.302-1.508 1.452c-.167.167-.307.307-.63.307l.224-3.18 5.786-5.228c.252-.224-.054-.348-.39-.124L7.077 14.73l-3.07-.959c-.668-.208-.681-.668.14-.988l11.98-4.618c.557-.2 1.043.136.835.984z"/></svg>
+        Telegram
+      </div>
+      <label class="tg-switch">
+        <input id="tgEnabled" type="checkbox">
+        <span class="tg-track"><span class="tg-thumb"></span></span>
+      </label>
+      <span class="tg-state mono" id="tgState">—</span>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="last-refresh-label">Status</div>
+      <div class="mono last-refresh-time" id="statusPill">—</div>
+    </div>
+  </aside>
+
+  <!-- ═══ MAIN ═══ -->
+  <main class="main">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div>
+        <h1 class="page-title">ML Control</h1>
+        <p class="page-sub">Configure models, video source and detection settings</p>
+      </div>
+      <div class="topbar-actions" style="display:flex;gap:10px;align-items:center;">
+        <button class="btn" id="btnRefreshStatus">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Refresh
+        </button>
+        <button class="btn accent" id="btnStart">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Start All
+        </button>
+        <button class="btn ml-danger" id="btnStop">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+          Stop All
+        </button>
+      </div>
+    </header>
+
+    <!-- Status bar -->
+    <div class="ml-status-bar">
+      <div class="ml-status-item">
+        <span class="ml-status-label">Running</span>
+        <b class="ml-status-val mono" id="runningTxt">—</b>
+      </div>
+      <div class="ml-status-sep"></div>
+      <div class="ml-status-item">
+        <span class="ml-status-label">Active Models</span>
+        <b class="ml-status-val mono" id="activeModelsTxt">0</b>
+      </div>
+      <div class="ml-status-sep"></div>
+      <div class="ml-status-item">
+        <span class="ml-status-label">Camera ID</span>
+        <b class="ml-status-val mono">cam-01</b>
+      </div>
+    </div>
+
+    <!-- Grid: Config + Logs -->
+    <div class="ml-grid">
+
+      <!-- ── LEFT: Configuration ── -->
+      <section class="card ml-config-card">
+        <div class="card-head-ml">
+          <h2 class="ml-section-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93A10 10 0 0 0 2.93 19.07M4.93 4.93A10 10 0 0 0 19.07 19.07"/></svg>
+            Configuration
+          </h2>
+        </div>
+
+        <!-- Source type -->
+        <div class="ml-field-group">
+          <div class="ml-field-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+            Source Type
+          </div>
+          <select id="sourceType" class="ml-select">
+            <option value="webcam">Webcam (0)</option>
+            <option value="file">Video file</option>
+            <option value="rtsp">RTSP Stream</option>
+          </select>
+        </div>
+
+        <!-- Video file upload (hidden by default) -->
+        <div class="ml-field-group" id="videoUploadRow" style="display:none;">
+          <div class="ml-field-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Video File
+          </div>
+          <div class="ml-file-row">
+            <input id="videoFile" type="file" accept="video/*" class="ml-file-input">
+            <button class="btn ml-upload-btn" id="btnUploadVideo">Upload</button>
+            <small class="ml-hint ml-hint-inline" id="videoHint">No video uploaded</small>
+          </div>
+        </div>
+
+        <!-- RTSP URL input (hidden by default) -->
+        <div class="ml-field-group" id="rtspRow" style="display:none;">
+          <div class="ml-field-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+            RTSP URL
+          </div>
+          <div class="ml-file-row">
+            <input id="rtspUrl" type="text" class="ml-input" style="flex:1;font-family:var(--font-mono);font-size:12px;" placeholder="rtsp://user:pass@192.168.1.100:554/stream"/>
+          </div>
+          <small class="ml-hint" style="margin-top:4px;">مثال: rtsp://admin:1234@192.168.1.64:554/h264/ch1/main/av_stream</small>
+        </div>
+
+        <!-- Resize -->
+        <div class="ml-params-grid" style="margin-bottom:16px;">
+          <div class="ml-field-group">
+            <div class="ml-field-label">Resize W × H</div>
+            <div style="display:flex;gap:8px;">
+              <input id="rw" type="number" value="1280" min="320" max="1920" class="ml-input" placeholder="W"/>
+              <input id="rh" type="number" value="720" min="240" max="1080" class="ml-input" placeholder="H"/>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══════════════════════════════════
+             MODELS LIST
+        ════════════════════════════════════ -->
+        <div class="ml-models-header">
+          <span class="ml-section-title" style="font-size:13px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            Models
+          </span>
+          <button type="button" class="btn ml-add-btn" id="btnAddModel">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Model
+          </button>
+        </div>
+
+        <!-- Model Cards Container -->
+        <div id="modelsContainer" class="models-container">
+          <!-- Cards injected by JS -->
+        </div>
+
+        <!-- Tracker (shared) -->
+        <div class="ml-field-group" style="margin-top:16px;">
+          <div class="ml-field-label">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            Tracker (.yaml) — Shared
+          </div>
+          <div class="ml-file-row">
+            <input id="trackerFile" type="file" accept=".yaml,.yml" class="ml-file-input">
+            <button class="btn ml-upload-btn" id="btnUploadTracker">Upload</button>
+            <small class="ml-hint ml-hint-inline" id="trackerHint">No tracker uploaded</small>
+          </div>
+        </div>
+
+        <!-- ═══════════════════════════════════
+             PROXIMITY RULES
+        ════════════════════════════════════ -->
+        <div class="ml-models-header" style="margin-top:24px;">
+          <span class="ml-section-title" style="font-size:13px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="15" r="5"/><line x1="13" y1="5" x2="19" y2="5"/><line x1="5" y1="13" x2="5" y2="19"/></svg>
+            Proximity Rules
+          </span>
+          <button type="button" class="btn ml-add-btn" id="btnAddProximityRule">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Rule
+          </button>
+        </div>
+        <p class="ml-proximity-hint">اختار كلاسين وحدد المسافة — لو اقتربوا أكتر من المسافة دي لمدة Threshold تتسجل مخالفة.</p>
+        <div id="proximityRulesContainer" class="models-container">
+          <!-- Proximity rule cards injected by JS -->
+        </div>
+
+        <!-- ═══════════════════════════════════
+             ABSENCE RULES
+        ════════════════════════════════════ -->
+        <div class="ml-models-header" style="margin-top:24px;">
+          <span class="ml-section-title" style="font-size:13px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+            Absence Rules
+          </span>
+          <button type="button" class="btn ml-add-btn" id="btnAddAbsenceRule">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Rule
+          </button>
+        </div>
+        <p class="ml-rule-hint">لو الـ Person موجود والكلاس ده <strong>غايب</strong> من منطقته → مخالفة. (مثال: person بدون safety-vest)</p>
+        <div id="absenceRulesContainer" class="models-container"></div>
+
+        <!-- ═══════════════════════════════════
+             ZONE RULES
+        ════════════════════════════════════ -->
+        <div class="ml-models-header" style="margin-top:24px;">
+          <span class="ml-section-title" style="font-size:13px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+            Zone Rules
+          </span>
+          <button type="button" class="btn ml-add-btn" id="btnAddZoneRule">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Rule
+          </button>
+        </div>
+        <p class="ml-rule-hint">كلاس معين لازم يكون في <strong>منطقة نسبية</strong> من الـ Person. (مثال: helmet في الـ 35% العلوية)</p>
+        <div id="zoneRulesContainer" class="models-container"></div>
+
+      </section>
+
+      <!-- ── RIGHT: Logs ── -->
+      <section class="card ml-logs-card">
+        <div class="card-head-ml">
+          <h2 class="ml-section-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            Live Logs
+          </h2>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="ml-log-badge">last 200 lines</span>
+            <button class="btn" id="btnRefreshLogs" style="padding:7px 12px;font-size:12px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              Refresh
+            </button>
+          </div>
+        </div>
+        <pre class="ml-logs" id="logsBox">(no logs yet)</pre>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<script src="/assets/ml.js"></script>
+<script src="/assets/chatbot.js"></script>
+</body>
+</html>

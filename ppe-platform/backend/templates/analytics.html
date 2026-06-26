@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>PPE Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/dashboard.css">
+  <link rel="stylesheet" href="/assets/analytics.css">
+  <link rel="stylesheet" href="/assets/chatbot.css">
+</head>
+<body>
+<div class="shell">
+
+  <!-- ═══ SIDEBAR (same as dashboard) ═══ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-icon">⬡</span>
+      <span class="brand-name">PPE<br>Guard</span>
+    </div>
+    <nav class="nav" style="flex:1;">
+      <a class="nav-item" href="/dashboard">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </a>
+      <a class="nav-item active" href="/analytics">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Analytics
+      </a>
+      <a class="nav-item" href="/ml">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+        ML Control
+      </a>
+    </nav>
+    <!-- Telegram toggle -->
+    <div class="tg-block">
+      <div class="tg-label">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.248-2.04 9.613c-.154.69-.556.858-1.127.534l-3.124-2.302-1.508 1.452c-.167.167-.307.307-.63.307l.224-3.18 5.786-5.228c.252-.224-.054-.348-.39-.124L7.077 14.73l-3.07-.959c-.668-.208-.681-.668.14-.988l11.98-4.618c.557-.2 1.043.136.835.984z"/></svg>
+        Telegram
+      </div>
+      <label class="tg-switch">
+        <input id="tgEnabled" type="checkbox">
+        <span class="tg-track"><span class="tg-thumb"></span></span>
+      </label>
+      <span class="tg-state mono" id="tgState">—</span>
+    </div>
+
+    <div class="sidebar-footer" style="margin-top:0;padding:20px;">
+      <div class="last-refresh-label">Last updated</div>
+      <div class="mono last-refresh-time" id="lastRefresh">—</div>
+    </div>
+  </aside>
+
+  <!-- ═══ MAIN ═══ -->
+  <main class="main">
+
+    <!-- topbar -->
+    <header class="topbar">
+      <div>
+        <h1 class="page-title">Analytics</h1>
+        <p class="page-sub">Deep-dive into violation patterns and trends</p>
+      </div>
+      <div class="topbar-actions">
+        <select id="rangePicker" class="days-select" style="font-size:13px;padding:9px 12px;">
+          <option value="7">Last 7 days</option>
+          <option value="14">Last 14 days</option>
+          <option value="30" selected>Last 30 days</option>
+          <option value="90">Last 90 days</option>
+        </select>
+        <button class="btn accent" id="refreshBtn">Refresh</button>
+      </div>
+    </header>
+
+    <!-- ── KPI row ── -->
+    <section class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-label">Total violations</div>
+        <div class="kpi-value" id="kpiTotal">—</div>
+        <div class="kpi-sub">all time</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">This week</div>
+        <div class="kpi-value" id="kpiThisWeek">—</div>
+        <div class="kpi-trend" id="kpiWoW"></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Daily average</div>
+        <div class="kpi-value" id="kpiAvg">—</div>
+        <div class="kpi-sub" id="kpiAvgLabel">per day</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Peak day</div>
+        <div class="kpi-value kpi-type" id="kpiPeakDate">—</div>
+        <div class="kpi-sub" id="kpiPeakCount"></div>
+      </div>
+    </section>
+
+    <!-- ── Row 1: Area line + Donut ── -->
+    <section class="an-row">
+      <div class="chart-card an-main">
+        <div class="chart-head">
+          <span class="chart-title">Violations over time</span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn small ghost an-view-btn active-view" data-view="line">Line</button>
+            <button class="btn small ghost an-view-btn" data-view="bar">Bar</button>
+          </div>
+        </div>
+        <div class="chart-wrap" style="height:240px"><canvas id="lineChart"></canvas></div>
+      </div>
+      <div class="chart-card an-side">
+        <div class="chart-head"><span class="chart-title">By violation type</span></div>
+        <div class="chart-wrap donut-wrap" style="height:240px"><canvas id="donutChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ── Row 2: Cumulative trend + Top violation hours ── -->
+    <section class="an-row">
+      <div class="chart-card an-half">
+        <div class="chart-head"><span class="chart-title">Cumulative violations</span></div>
+        <div class="chart-wrap" style="height:200px"><canvas id="cumulChart"></canvas></div>
+      </div>
+      <div class="chart-card an-half">
+        <div class="chart-head"><span class="chart-title">7-day rolling average</span></div>
+        <div class="chart-wrap" style="height:200px"><canvas id="rollingChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ── Row 3: Hourly + DoW ── -->
+    <section class="an-row">
+      <div class="chart-card an-half">
+        <div class="chart-head"><span class="chart-title">Violations by hour of day</span></div>
+        <div class="chart-wrap" style="height:200px"><canvas id="hourChart"></canvas></div>
+      </div>
+      <div class="chart-card an-half">
+        <div class="chart-head"><span class="chart-title">Violations by day of week</span></div>
+        <div class="chart-wrap" style="height:200px"><canvas id="dowChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ── Row 4: Top violation tracks + Type table ── -->
+    <section class="an-row">
+      <div class="chart-card an-half">
+        <div class="chart-head"><span class="chart-title">Top violation types (ranked)</span></div>
+        <div class="chart-wrap" style="height:200px"><canvas id="topTypesChart"></canvas></div>
+      </div>
+      <div class="chart-card an-half">
+        <div class="chart-head"><span class="chart-title">Type breakdown</span></div>
+        <div id="typeTable" class="type-table"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast">
+  <div class="toast-t" id="toastTitle"></div>
+  <div class="toast-d" id="toastDesc"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="/assets/analytics.js"></script>
+<script src="/assets/chatbot.js"></script>
+</body>
+</html>

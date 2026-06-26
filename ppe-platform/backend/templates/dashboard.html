@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>PPE Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/dashboard.css">
+  <link rel="stylesheet" href="/assets/chatbot.css">
+</head>
+<body>
+  <div class="shell">
+
+    <!-- ═══ SIDEBAR ═══ -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-icon">⬡</span>
+        <span class="brand-name">PPE<br>Guard</span>
+      </div>
+
+      <nav class="nav">
+        <a class="nav-item active" href="/dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          Dashboard
+        </a>
+        <a class="nav-item" href="/analytics">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Analytics
+      </a>
+      <a class="nav-item" href="/ml">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+          ML Control
+        </a>
+      </nav>
+
+      <!-- Telegram toggle -->
+      <div class="tg-block">
+        <div class="tg-label">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.248-2.04 9.613c-.154.69-.556.858-1.127.534l-3.124-2.302-1.508 1.452c-.167.167-.307.307-.63.307l.224-3.18 5.786-5.228c.252-.224-.054-.348-.39-.124L7.077 14.73l-3.07-.959c-.668-.208-.681-.668.14-.988l11.98-4.618c.557-.2 1.043.136.835.984z"/></svg>
+          Telegram
+        </div>
+        <label class="tg-switch">
+          <input id="tgEnabled" type="checkbox">
+          <span class="tg-track"><span class="tg-thumb"></span></span>
+        </label>
+        <span class="tg-state mono" id="tgState">—</span>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="last-refresh-label">Last refresh</div>
+        <div class="mono last-refresh-time" id="lastRefresh">—</div>
+      </div>
+    </aside>
+
+    <!-- ═══ MAIN ═══ -->
+    <main class="main">
+
+      <!-- header -->
+      <header class="topbar">
+        <div>
+          <h1 class="page-title">Violations Dashboard</h1>
+          <p class="page-sub">Real-time PPE monitoring</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn ghost" id="refreshBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Refresh
+          </button>
+          <label class="btn ghost auto-label">
+            <input id="auto" type="checkbox"> Auto
+          </label>
+          <button class="btn accent" id="exportBtn">Export CSV</button>
+          <button class="btn danger-outline" id="deleteAllBtn">Delete All</button>
+        </div>
+      </header>
+
+      <!-- ── KPI CARDS ── -->
+      <section class="kpi-row" id="kpiRow">
+        <div class="kpi-card" id="kpi-today">
+          <div class="kpi-label">Today's violations</div>
+          <div class="kpi-value" id="kpiToday">—</div>
+          <div class="kpi-trend" id="kpiTrend"></div>
+        </div>
+        <div class="kpi-card" id="kpi-top">
+          <div class="kpi-label">Top violation today</div>
+          <div class="kpi-value kpi-type" id="kpiTopType">—</div>
+          <div class="kpi-sub" id="kpiTopCount"></div>
+        </div>
+        <div class="kpi-card" id="kpi-yesterday">
+          <div class="kpi-label">Yesterday</div>
+          <div class="kpi-value" id="kpiYesterday">—</div>
+          <div class="kpi-sub">violations</div>
+        </div>
+        <div class="kpi-card" id="kpi-total">
+          <div class="kpi-label">All-time total</div>
+          <div class="kpi-value" id="kpiTotal">—</div>
+          <div class="kpi-sub">recorded</div>
+        </div>
+      </section>
+
+      <!-- ── CHARTS ROW ── -->
+      <section class="charts-row">
+        <div class="chart-card chart-bar">
+          <div class="chart-head">
+            <span class="chart-title">Daily violations</span>
+            <select id="chartDays" class="days-select">
+              <option value="7">Last 7 days</option>
+              <option value="14">Last 14 days</option>
+              <option value="30">Last 30 days</option>
+            </select>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card chart-donut">
+          <div class="chart-head">
+            <span class="chart-title">By type (all-time)</span>
+          </div>
+          <div class="chart-wrap donut-wrap">
+            <canvas id="donutChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── CONTROLS + TABLE ── -->
+      <section class="table-section">
+        <div class="table-controls">
+          <div class="search-wrap">
+            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="q" class="search-input" placeholder="Search camera or type…"/>
+          </div>
+          <select id="typeFilter" class="filter-select">
+            <option value="">All types</option>
+          </select>
+          <input id="dateFrom" type="date" class="filter-select" title="From date">
+          <input id="dateTo"   type="date" class="filter-select" title="To date">
+          <button class="btn accent" id="applyBtn">Apply</button>
+          <button class="btn ghost"  id="resetBtn">Reset</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:60px">#</th>
+                <th style="width:110px">Camera</th>
+                <th style="width:80px">Track</th>
+                <th>Type</th>
+                <th style="width:110px">Snapshot</th>
+                <th style="width:160px">Time</th>
+                <th style="width:90px" class="right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div class="table-empty" id="tableEmpty" style="display:none">No violations found.</div>
+        </div>
+
+        <div class="table-footer">
+          <span class="mono" id="rowCount">0 rows</span>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Snapshot modal -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="closeModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <img id="modalImg" src="" alt="snapshot"/>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <div class="toast-t" id="toastTitle"></div>
+    <div class="toast-d" id="toastDesc"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="/assets/dashboard.js"></script>
+  <script src="/assets/chatbot.js"></script>
+</body>
+</html>
